@@ -17,7 +17,7 @@ atp is a small, stdlib-only Go program; there are no transitive dependencies to 
 We take security seriously. If you believe you have found a security issue in atp, please report it responsibly:
 
 1. **Preferred:** open a private report via GitHub Security Advisories on [`azzurrotech/atp`](https://github.com/azzurrotech/atp) (repository → *Security* tab → *Report a vulnerability*). This keeps the issue private until a fix is available.
-2. **Alternative:** email `security@azzurrotech.example` with a clear description of the issue, affected version(s), and reproduction steps.
+2. **Alternative:** email `security@azzurro.tech` with a clear description of the issue, affected version(s), and reproduction steps.
 
 Please **do not** open public issues for security vulnerabilities.
 

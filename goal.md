@@ -1,0 +1,1 @@
+Web platform allowing for a single interface to redirect traffic to different services running on localhost, exact url to a given service are accessed by passing the port number BEFORE the target url 

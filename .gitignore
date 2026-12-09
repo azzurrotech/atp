@@ -56,3 +56,7 @@ logs/
 # Temporary files
 tmp/
 temp/
+
+#Ignore .cache and .config
+.cache/*
+.config/*

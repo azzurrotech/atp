@@ -1,0 +1,42 @@
+{{define "content"}}
+<section class="hero card">
+  <h1>One entry point for every localhost service.</h1>
+  <p class="lede">atp redirects <code>/&lt;port&gt;/&lt;path&gt;</code> to <code>http://localhost:&lt;port&gt;/&lt;path&gt;</code> — the port number comes <em>before</em> the target URL.</p>
+  <form id="quick-redirect" class="quick">
+    <div class="quick-row">
+      <span class="quick-base">{{.Base}}/</span>
+      <label class="sr-only" for="qr-port">Port number</label>
+      <input id="qr-port" type="text" inputmode="numeric" pattern="[0-9]*" placeholder="3000" required autocomplete="off" aria-describedby="qr-preview">
+      <span class="quick-sep">/</span>
+      <label class="sr-only" for="qr-path">Target path and query</label>
+      <input id="qr-path" type="text" placeholder="api/users?limit=10" autocomplete="off">
+      <button type="submit" class="btn btn-primary">Redirect</button>
+    </div>
+    <p class="preview" id="qr-preview" aria-live="polite"></p>
+  </form>
+</section>
+
+<section class="services" aria-label="Configured services">
+  <h2 class="section-title">Configured services</h2>
+  {{if .Services}}
+  <div class="grid">
+    {{range .Services}}
+    <article class="card service-card">
+      <div class="service-head">
+        <h3>{{.Name}}</h3>
+        <span class="badge">:{{.Port}}</span>
+      </div>
+      {{if .Description}}<p class="service-desc">{{.Description}}</p>{{end}}
+      <code class="service-url">{{.URL}}</code>
+      <div class="service-actions">
+        <a class="btn btn-primary" href="/{{.Port}}/" target="_blank" rel="noopener">Open</a>
+        <button type="button" class="btn" data-copy="{{.URL}}">Copy URL</button>
+      </div>
+    </article>
+    {{end}}
+  </div>
+  {{else}}
+  <p class="empty">No services configured yet. Add entries to the <code>services</code> array of your atp config file.</p>
+  {{end}}
+</section>
+{{end}}

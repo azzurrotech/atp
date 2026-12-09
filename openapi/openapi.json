@@ -1,0 +1,151 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "atp — Azzurro Technology Ports",
+    "description": "atp is a single-entry-point redirector for services running on localhost. Put the target service's port number BEFORE its path — `/PORT/PATH` — and atp issues an HTTP redirect to `http://localhost:PORT/PATH`, preserving the path and query string. The card-based web interface, the JSON API, and this document are all served by the same stdlib-only Go binary.",
+    "version": "1.0.0",
+    "license": {
+      "name": "MIT",
+      "url": "https://github.com/azzurrotech/atp/blob/main/LICENSE"
+    },
+    "contact": {
+      "name": "Azzurro Technology Inc.",
+      "url": "https://azzurrotech.github.io/atp"
+    }
+  },
+  "servers": [
+    { "url": "http://localhost:8080", "description": "Default listen address (override with the `listen` config key)." }
+  ],
+  "tags": [
+    { "name": "redirects", "description": "Core feature: port-prefixed redirects to localhost services." },
+    { "name": "services", "description": "Machine-readable view of configured services." },
+    { "name": "meta", "description": "Health, readiness, documentation and specification endpoints." }
+  ],
+  "paths": {
+    "/": {
+      "get": {
+        "tags": ["meta"],
+        "summary": "Card-based web interface",
+        "description": "Server-rendered dashboard (Go templates + baseline HTML/CSS/JS) listing every configured service as a card, with a quick-redirect form.",
+        "responses": {
+          "200": { "description": "HTML dashboard.", "content": { "text/html": { "schema": { "type": "string" } } } }
+        }
+      }
+    },
+    "/{port}": {
+      "get": {
+        "tags": ["redirects"],
+        "summary": "Redirect to a service root",
+        "description": "Issues a redirect (default 307, configurable to 301/302/308) to `http://<target_host>:<port>/`. The port must be numeric and on the configured allowlist.",
+        "parameters": [ { "$ref": "#/components/parameters/port" } ],
+        "responses": {
+          "307": { "description": "Redirect to the target service (status code follows `redirect_status`).", "headers": { "Location": { "schema": { "type": "string", "format": "uri" }, "description": "Absolute URL of the localhost target." } } },
+          "403": { "description": "Port is not on the allowlist, or equals atp's own port (loop protection).", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } } },
+          "429": { "description": "Per-client rate limit exceeded.", "headers": { "Retry-After": { "schema": { "type": "integer" } } }, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } } }
+        }
+      }
+    },
+    "/{port}/{rest}": {
+      "get": {
+        "tags": ["redirects"],
+        "summary": "Redirect to a service path (the port comes BEFORE the target URL)",
+        "description": "Issues a redirect to `http://<target_host>:<port>/<rest>`, preserving the escaped path and the raw query string of the original request.",
+        "parameters": [
+          { "$ref": "#/components/parameters/port" },
+          {
+            "name": "rest",
+            "in": "path",
+            "required": true,
+            "description": "Target path, one or more segments, forwarded verbatim (original percent-encoding preserved).",
+            "schema": { "type": "string", "minLength": 1 }
+          }
+        ],
+        "responses": {
+          "307": { "description": "Redirect to the target service.", "headers": { "Location": { "schema": { "type": "string", "format": "uri" } } } },
+          "403": { "description": "Port is not on the allowlist, or equals atp's own port.", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } } },
+          "429": { "description": "Per-client rate limit exceeded.", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } } }
+        }
+      }
+    },
+    "/api/v1/services": {
+      "get": {
+        "tags": ["services"],
+        "summary": "List configured services",
+        "responses": {
+          "200": { "description": "The configured service list.", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ServiceList" } } } },
+          "429": { "description": "Per-client rate limit exceeded.", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } } }
+        }
+      }
+    },
+    "/docs": {
+      "get": {
+        "tags": ["meta"],
+        "summary": "Rendered API reference",
+        "description": "HTML page that fetches `/openapi.json` and renders it client-side. No external assets.",
+        "responses": { "200": { "description": "HTML document.", "content": { "text/html": { "schema": { "type": "string" } } } } }
+      }
+    },
+    "/healthz": {
+      "get": {
+        "tags": ["meta"],
+        "summary": "Liveness probe",
+        "responses": {
+          "200": { "description": "Service is up.", "content": { "application/json": { "schema": { "type": "object", "properties": { "status": { "type": "string", "const": "ok" }, "version": { "type": "string" } } } } } }
+        }
+      }
+    },
+    "/readyz": {
+      "get": {
+        "tags": ["meta"],
+        "summary": "Readiness probe",
+        "responses": {
+          "200": { "description": "Service is ready to serve traffic.", "content": { "application/json": { "schema": { "type": "object", "properties": { "status": { "type": "string", "const": "ok" }, "version": { "type": "string" } } } } } }
+        }
+      }
+    },
+    "/openapi.json": {
+      "get": {
+        "tags": ["meta"],
+        "summary": "This OpenAPI document",
+        "responses": { "200": { "description": "The OpenAPI 3.1 specification.", "content": { "application/json": {} } } }
+      }
+    }
+  },
+  "components": {
+    "parameters": {
+      "port": {
+        "name": "port",
+        "in": "path",
+        "required": true,
+        "description": "TCP port of the localhost target service. Must be numeric, in [1, 65535], on the configured allowlist, and not equal to atp's own listen port.",
+        "schema": { "type": "integer", "minimum": 1, "maximum": 65535 }
+      }
+    },
+    "schemas": {
+      "Service": {
+        "type": "object",
+        "required": ["name", "port", "url"],
+        "properties": {
+          "name": { "type": "string", "description": "Display name of the service (card title)." },
+          "port": { "type": "integer", "minimum": 1, "maximum": 65535, "description": "TCP port the service listens on." },
+          "description": { "type": "string", "description": "Optional human description rendered under the card title." },
+          "url": { "type": "string", "format": "uri", "description": "Absolute URL of the service root." }
+        }
+      },
+      "ServiceList": {
+        "type": "object",
+        "required": ["services", "target_host", "redirect_status"],
+        "properties": {
+          "services": { "type": "array", "items": { "$ref": "#/components/schemas/Service" } },
+          "target_host": { "type": "string", "description": "Hostname used in redirect Location values (default `localhost`)." },
+          "redirect_status": { "type": "integer", "enum": [301, 302, 307, 308], "description": "HTTP status code used for redirects." }
+        }
+      },
+      "Error": {
+        "type": "object",
+        "required": ["error"],
+        "properties": { "error": { "type": "string", "description": "Human-readable error message." } }
+      }
+    }
+  }
+}

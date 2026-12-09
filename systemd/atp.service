@@ -1,0 +1,30 @@
+[Unit]
+Description=atp - Azzurro Technology Ports (localhost service redirector)
+Documentation=https://github.com/azzurrotech/atp
+After=network.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=atp
+Group=atp
+ExecStart=/usr/local/bin/atp -config /etc/atp/config.json
+Restart=on-failure
+RestartSec=2
+
+# Hardening (supported on both Arch Linux and Ubuntu systemd)
+NoNewPrivileges=true
+ProtectSystem=full
+ProtectHome=true
+PrivateTmp=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictAddressFamilies=AF_INET AF_INET6
+LockPersonality=true
+MemoryDenyWriteExecute=true
+RestrictNamespaces=true
+SystemCallArchitectures=native
+
+[Install]
+WantedBy=multi-user.target

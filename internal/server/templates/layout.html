@@ -1,0 +1,45 @@
+{{define "layout"}}<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{.Title}} · atp</title>
+<meta name="description" content="{{.Description}}">
+<link rel="icon" type="image/svg+xml" href="/static/favicon.svg">
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="/">
+    <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true">
+      <rect width="32" height="32" rx="8" fill="#0ea5e9"></rect>
+      <text x="16" y="22.5" text-anchor="middle" font-family="system-ui, sans-serif" font-size="17" font-weight="700" fill="#ffffff">A</text>
+    </svg>
+    <span class="brand-name">atp</span>
+    <span class="brand-sub">Azzurro Technology Ports</span>
+  </a>
+  <nav class="topnav" aria-label="Primary">
+    <a href="/">Dashboard</a>
+    <a href="/docs">API docs</a>
+    <a href="/openapi.json" target="_blank" rel="noopener">OpenAPI</a>
+    <a href="/healthz" target="_blank" rel="noopener">Health</a>
+  </nav>
+</header>
+
+<main class="shell">
+{{template "content" .}}
+</main>
+
+<footer class="footer">
+  <span>atp v{{.Version}} · MIT © Azzurro Technology Inc.</span>
+  <span class="footer-links">
+    <a href="/docs">API reference</a>
+    <a href="/openapi.json" target="_blank" rel="noopener">openapi.json</a>
+  </span>
+</footer>
+
+<script src="/static/app.js" defer></script>
+{{if .DocsJS}}<script src="/static/docs.js" defer></script>{{end}}
+</body>
+</html>
+{{end}}
